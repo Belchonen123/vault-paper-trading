@@ -1,21 +1,21 @@
 import type { MetadataRoute } from "next";
 
+import { getSiteUrl } from "@/lib/site";
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const baseUrl = getSiteUrl();
   const now = new Date();
 
   return [
     "",
+    "/demo",
     "/dashboard",
     "/search",
-    "/activity",
-    "/profile",
     "/lab",
     "/lab/compare",
     "/lab/daily",
     "/lab/learnings",
-    "/sign-in",
-    "/sign-up",
+    "/status",
   ].map((path) => ({
     url: `${baseUrl}${path}`,
     lastModified: now,

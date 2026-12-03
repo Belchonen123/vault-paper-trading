@@ -5,7 +5,7 @@ import { BacktestClient } from "@/components/backtest/backtest-client";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Backtest | Vault",
+  title: "Backtest",
   description: "Replay trading strategies against historical market data.",
   robots: { index: false, follow: false },
 };

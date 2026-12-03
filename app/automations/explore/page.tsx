@@ -7,7 +7,7 @@ import { api } from "@/convex/_generated/api";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Explore Automations | Vault",
+  title: "Explore Automations",
   description: "Browse public Vault trading automations.",
 };
 

@@ -5,7 +5,7 @@ import { SavedStrategiesClient } from "@/components/backtest/saved-strategies-cl
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Saved Backtests | Vault",
+  title: "Saved Backtests",
   robots: { index: false, follow: false },
 };
 

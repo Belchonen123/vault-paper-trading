@@ -1,12 +1,23 @@
 import { NextResponse } from "next/server";
 
+import { FAST_MODEL } from "@/lib/ai/models";
 import { logServerError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
+// The status page and uptime monitors poll this route; a short cache keeps one
+// visitor refreshing from turning into four upstream calls each time.
+const CACHE_MS = 30_000;
+let cached: { at: number; status: number; body: unknown } | null = null;
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const simulate = searchParams.get("simulate");
+
+  if (!simulate && cached && Date.now() - cached.at < CACHE_MS) {
+    return NextResponse.json(cached.body, { status: cached.status });
+  }
+
   const [alpaca, convex, anthropic, finnhub] = await Promise.all([
     checkAlpaca(simulate),
     checkConvex(),
@@ -15,19 +26,23 @@ export async function GET(request: Request) {
   ]);
   const ok = alpaca.ok && convex.ok && anthropic.ok && finnhub.ok;
 
-  return NextResponse.json(
-    {
-      ok,
-      services: {
-        alpaca,
-        convex,
-        anthropic,
-        finnhub,
-      },
-      checkedAt: new Date().toISOString(),
+  const body = {
+    ok,
+    services: {
+      alpaca,
+      convex,
+      anthropic,
+      finnhub,
     },
-    { status: ok ? 200 : 503 },
-  );
+    checkedAt: new Date().toISOString(),
+  };
+  const status = ok ? 200 : 503;
+
+  if (!simulate) {
+    cached = { at: Date.now(), status, body };
+  }
+
+  return NextResponse.json(body, { status });
 }
 
 async function checkAnthropic() {
@@ -37,18 +52,13 @@ async function checkAnthropic() {
   }
 
   try {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
+    // Reads the model's record instead of sending a message: it proves the key
+    // works and the model the app uses still exists, and it costs nothing.
+    const response = await fetch(`https://api.anthropic.com/v1/models/${encodeURIComponent(FAST_MODEL)}`, {
       headers: {
         "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
         "x-api-key": apiKey,
       },
-      body: JSON.stringify({
-        model: "claude-haiku-4-5",
-        max_tokens: 1,
-        messages: [{ role: "user", content: "ping" }],
-      }),
       cache: "no-store",
     });
 

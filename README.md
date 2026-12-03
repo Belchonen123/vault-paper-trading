@@ -4,8 +4,9 @@ Vault is a mobile-first paper trading platform built with Next.js, Convex, Clerk
 
 ## Live Demo
 
-- Demo without sign-up: `/demo` locally, or `https://your-deployed-url.vercel.app/demo` after deployment
-- Live app with sign-up: `/` locally, or `https://your-deployed-url.vercel.app`
+- Live site: https://vault-training.vercel.app
+- Demo without sign-up: https://vault-training.vercel.app/demo
+- Shared paper account: https://vault-training.vercel.app/dashboard (one Alpaca paper account shared by every visitor; no real money)
 - Demo dashboard: `/demo`
 - Demo stock detail: `/demo/stocks/AAPL`
 - Demo orders: `/demo/orders`
@@ -56,7 +57,7 @@ Add screenshots after deployment:
 - Daily AI market briefings at `/dashboard/briefing`, generated from positions, watchlists, Finnhub news, economic calendars, and Alpaca/Finnhub market context
 - Public Bot Lab at `/lab` where 10 paper-trading bots compete with internal Convex accounting, daily stats, statistical significance labels, and daily journal posts
 - Convex-backed custom watchlists with drag reorder
-- Alpaca IEX WebSocket streaming for stock prices with delayed REST fallback
+- Prices from Alpaca market data through a server route, refreshed every few seconds (the API keys never reach the browser)
 - Stock detail page with star-to-watchlist action
 - Stock and crypto detail pages with candlestick charts, stats, peers, and crypto-specific order UX
 - Mobile bottom navigation
@@ -132,8 +133,8 @@ CONVEX_DEPLOYMENT=
 CONVEX_DEPLOY_KEY=
 APCA_API_KEY_ID=
 APCA_API_SECRET_KEY=
-NEXT_PUBLIC_ALPACA_WS_KEY=
-NEXT_PUBLIC_ALPACA_WS_SECRET=
+ANTHROPIC_MODEL=
+ANTHROPIC_FAST_MODEL=
 FINNHUB_API_KEY=
 ANTHROPIC_API_KEY=
 ELEVENLABS_API_KEY=
@@ -174,8 +175,8 @@ For Vercel production, add the same variables in the Vercel dashboard:
 - `CONVEX_DEPLOY_KEY`: Convex deploy key for production deploys
 - `APCA_API_KEY_ID`: Alpaca paper API key
 - `APCA_API_SECRET_KEY`: Alpaca paper API secret
-- `NEXT_PUBLIC_ALPACA_WS_KEY`: optional browser WebSocket key for Alpaca IEX streaming
-- `NEXT_PUBLIC_ALPACA_WS_SECRET`: optional browser WebSocket secret for Alpaca IEX streaming
+- `ANTHROPIC_MODEL`: optional; the portfolio assistant model (default `claude-sonnet-5-5`)
+- `ANTHROPIC_FAST_MODEL`: optional; quick answers, briefings and the Bot Lab journal (default `claude-haiku-5-5`). Set it on Convex as well.
 - `FINNHUB_API_KEY`: Finnhub API key for stock profiles, stats, peers, and news
 - `ANTHROPIC_API_KEY`: Anthropic API key for the Claude portfolio assistant at `/dashboard/assistant` and daily AI briefings
 - `ELEVENLABS_API_KEY`: optional future upgrade path for higher-quality briefing audio; browser speech synthesis works without it
@@ -202,7 +203,7 @@ For Vercel production, add the same variables in the Vercel dashboard:
 
 Never commit `.env.local`.
 
-The WebSocket feed uses Alpaca's browser-accessed IEX stream. Only set `NEXT_PUBLIC_ALPACA_WS_KEY` and `NEXT_PUBLIC_ALPACA_WS_SECRET` if you are comfortable exposing a paper-trading market-data credential to the browser; otherwise Vault automatically falls back to delayed REST polling every 5 seconds.
+Alpaca keys are server-only. Earlier versions opened Alpaca's WebSocket from the browser, which needed the key pair in `NEXT_PUBLIC_` variables and so sent it to every visitor. That path is removed; prices come from `/api/market/prices`. Do not reintroduce a `NEXT_PUBLIC_` Alpaca key.
 
 ## Local Setup
 
@@ -356,6 +357,8 @@ Simulation helpers:
 
 ```bash
 npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
 
@@ -382,7 +385,7 @@ npx lighthouse http://localhost:3000 --view
 - News feed and catalyst timeline
 - Order history and fills
 - More advanced portfolio attribution
-- Separate Alpaca crypto WebSocket streaming
+- Real-time streaming through a server-side relay that keeps the Alpaca keys off the browser
 - Broker connection settings page
 - Public share cards for watchlists and performance
 

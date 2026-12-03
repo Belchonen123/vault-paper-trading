@@ -24,7 +24,7 @@ export function generateMetadata({ params }: OptionsPageProps): Metadata {
   const symbol = fromRouteSymbol(params.symbol);
 
   return {
-    title: `${symbol} Options | Vault`,
+    title: `${symbol} Options`,
     description: `Explore ${symbol} option chains, greeks, and paper trading order tickets in Vault.`,
   };
 }

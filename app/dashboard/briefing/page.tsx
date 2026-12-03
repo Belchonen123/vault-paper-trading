@@ -5,7 +5,7 @@ import { BriefingClient } from "@/components/briefings/briefing-client";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Daily AI Briefing | Vault",
+  title: "Daily AI Briefing",
   description: "Personalized morning market digest based on your positions and watchlists.",
 };
 

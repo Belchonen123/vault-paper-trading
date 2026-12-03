@@ -2,6 +2,8 @@ import { action, internalAction, internalMutation, internalQuery, mutation, quer
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 
+import { FAST_MODEL } from "./aiModels";
+
 const DEFAULT_USER_ID = "demo-user";
 const symbolsFallback = ["AAPL", "MSFT", "NVDA", "SPY", "QQQ"];
 
@@ -311,8 +313,10 @@ async function generateBriefing(input: BriefingInput) {
     method: "POST",
     headers: { "anthropic-version": "2023-06-01", "content-type": "application/json", "x-api-key": key },
     body: JSON.stringify({
-      model: "claude-haiku-4-5",
-      max_tokens: 900,
+      model: FAST_MODEL,
+      // Thinking counts toward the cap, so leave room beyond the briefing itself.
+      max_tokens: 3000,
+      output_config: { effort: "low" },
       system: prompt,
       messages: [{ role: "user", content: "Write today's briefing now." }],
     }),

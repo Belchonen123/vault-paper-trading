@@ -8,7 +8,7 @@ import { requireAdminUser } from "@/lib/admin";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin | Vault",
+  title: "Admin",
   robots: { index: false, follow: false },
 };
 

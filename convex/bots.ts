@@ -2,6 +2,8 @@ import { action, internalAction, internalMutation, internalQuery, mutation, quer
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 
+import { FAST_MODEL } from "./aiModels";
+
 const STARTING_CAPITAL = 10_000;
 const botSeeds = [
   ["buy-and-hold", "Buy and Hold", "Benchmark bot that buys SPY and holds forever.", "buy-and-hold"],
@@ -445,7 +447,7 @@ async function claudeSummary(key: string, rows: Array<{ name: string; totalRetur
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "anthropic-version": "2023-06-01", "content-type": "application/json", "x-api-key": key },
-    body: JSON.stringify({ model: "claude-haiku-4-5", max_tokens: 450, system: "Write a concise Bot Lab daily journal entry. Be honest about sample size and never imply investment advice.", messages: [{ role: "user", content: JSON.stringify(rows.slice(0, 10)) }] }),
+    body: JSON.stringify({ model: FAST_MODEL, max_tokens: 2000, output_config: { effort: "low" }, system: "Write a concise Bot Lab daily journal entry. Be honest about sample size and never imply investment advice.", messages: [{ role: "user", content: JSON.stringify(rows.slice(0, 10)) }] }),
   });
   if (!response.ok) return fallback;
   const payload = await response.json();

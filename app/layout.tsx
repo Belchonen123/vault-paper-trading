@@ -7,6 +7,7 @@ import { MobileBottomNav } from "@/components/navigation/mobile-bottom-nav";
 import { ObservabilityProvider } from "@/components/providers/observability-provider";
 import { AppConvexProvider } from "@/components/providers/convex-provider";
 import { ToastProvider } from "@/components/ui/toast-provider";
+import { getSiteUrl } from "@/lib/site";
 import { RealtimeProvider } from "@/lib/realtime/realtime-context";
 import "./globals.css";
 
@@ -16,7 +17,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "Vault | Paper Trading With Live Market Data",
     template: "%s | Vault",

@@ -8,7 +8,7 @@ import { getBotLabData } from "@/lib/bots/data";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Bot Lab | Vault",
+  title: "Bot Lab",
   description: "Ten paper-trading bots compete in public with honest stats, equity curves, and significance labels.",
   openGraph: {
     title: "Bot Lab by Vault",

@@ -5,7 +5,7 @@ import { OrdersClient } from "@/components/orders/orders-client";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Orders | Vault",
+  title: "Orders",
   description: "Order history and open order management for Vault.",
   robots: {
     index: false,

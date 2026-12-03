@@ -5,6 +5,7 @@ import { ArrowLeft, Code2, ShieldAlert } from "lucide-react";
 import { BotEquityChart } from "@/components/bots/bot-equity-chart";
 import { getBotDetailData } from "@/lib/bots/data";
 import { getBotDefinition } from "@/lib/bots/definitions";
+import { GITHUB_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export default async function BotDetailPage({ params }: { params: { botSlug: str
               <p className="mt-3 max-w-3xl text-muted-foreground">{detail.bot.description}</p>
               <p className="mt-3 text-sm text-muted-foreground">Active for {days} days. Paper trading only; not investment advice.</p>
             </div>
-            <Link className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-4 text-sm font-semibold text-white transition hover:bg-white/5" href="https://github.com/" target="_blank" rel="noopener noreferrer">
+            <Link className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-4 text-sm font-semibold text-white transition hover:bg-white/5" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               <Code2 className="h-4 w-4" />
               View source
             </Link>
