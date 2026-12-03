@@ -5,7 +5,7 @@ import { PortfolioAssistantClient } from "@/components/assistant/portfolio-assis
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Portfolio Assistant | Vault",
+  title: "Portfolio Assistant",
   description: "Ask Claude grounded questions about your paper trading portfolio.",
 };
 

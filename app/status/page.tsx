@@ -5,7 +5,7 @@ import { StatusPageClient } from "@/components/status/status-page-client";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Status | Vault",
+  title: "Status",
   description: "Vault system status and provider health.",
 };
 

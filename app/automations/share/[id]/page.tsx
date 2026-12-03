@@ -9,7 +9,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Shared Automation | Vault",
+  title: "Shared Automation",
   description: "View a public Vault automation rule.",
 };
 

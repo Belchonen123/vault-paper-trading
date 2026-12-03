@@ -7,6 +7,8 @@ import { placeOptionOrder } from "@/lib/alpaca/options";
 import { invalidateAnalyticsCache } from "@/lib/analytics";
 import type { AlpacaOrder, GetOrdersParams } from "@/lib/alpaca/types";
 import { logServerError } from "@/lib/logger";
+import { validateOrderRequest, type OrderRequestBody } from "@/lib/orders/validate";
+import { checkRateLimit, clientAddress } from "@/lib/server/rate-limit";
 import { recordAdminUsageEvent } from "@/lib/observability/admin-events";
 import { trackServerEvent } from "@/lib/observability/events";
 
@@ -16,18 +18,6 @@ const rejectMessages: Record<string, string> = {
   "wash-trade": "Order rejected: potential wash trade detected.",
   "insufficient-buying-power": "Order rejected: insufficient buying power.",
   halted: "Order rejected: this symbol is currently halted.",
-};
-
-type OrderRequestBody = {
-  symbol?: string;
-  optionSymbol?: string;
-  side?: "buy" | "sell";
-  orderType?: "market" | "limit";
-  timeInForce?: "day" | "ioc" | "gtc";
-  qty?: string;
-  notional?: string;
-  limit_price?: string;
-  availableBuyingPower?: number;
 };
 
 const tabStatus: Record<string, GetOrdersParams["status"]> = {
@@ -92,6 +82,23 @@ export async function POST(request: Request) {
       );
     }
 
+    const limit = checkRateLimit(`orders:${clientAddress(request)}`, 20, 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, message: "Too many orders in a short time. Wait a moment and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+      );
+    }
+
+    const validation = validateOrderRequest({
+      ...body,
+      symbol: typeof body.symbol === "string" ? safeRouteSymbol(body.symbol) : body.symbol,
+    });
+    if (!validation.ok) {
+      return NextResponse.json({ ok: false, message: validation.message }, { status: 400 });
+    }
+    const ticket = validation.order;
+
     const key = process.env.APCA_API_KEY_ID;
     const secret = process.env.APCA_API_SECRET_KEY;
 
@@ -102,44 +109,43 @@ export async function POST(request: Request) {
       });
     }
 
-    const symbol = fromRouteSymbol(body.symbol ?? "");
-    const optionSymbol = body.optionSymbol?.trim().toUpperCase();
-    if (optionSymbol) {
+    if (ticket.optionSymbol) {
       const order = await placeOptionOrder({
-        option_symbol: optionSymbol,
-        side: body.side ?? "buy",
-        type: body.orderType ?? "market",
-        time_in_force: body.timeInForce === "gtc" ? "gtc" : "day",
-        qty: body.qty ?? "1",
-        limit_price: body.orderType === "limit" ? body.limit_price : undefined,
+        option_symbol: ticket.optionSymbol,
+        side: ticket.side,
+        type: ticket.orderType,
+        time_in_force: ticket.timeInForce === "gtc" ? "gtc" : "day",
+        qty: ticket.qty ?? "1",
+        limit_price: ticket.limitPrice,
       });
 
       invalidateAnalyticsCache();
-      await trackOrderPlaced(optionSymbol, Number(body.qty ?? 1) * Number(body.limit_price ?? 0) * 100);
+      await trackOrderPlaced(ticket.optionSymbol, Number(ticket.qty ?? 1) * Number(ticket.limitPrice ?? 0) * 100);
       return NextResponse.json({ ok: true, message: "Option order submitted.", order });
     }
 
-    const payload = {
-      symbol,
-      side: body.side ?? "buy",
-      type: body.orderType ?? "market",
-      time_in_force: body.timeInForce ?? "day",
-      qty: body.qty || undefined,
-      notional: body.notional || undefined,
-      limit_price: body.limit_price || undefined,
-    };
-
-    const order = await placeOrder(payload);
+    const order = await placeOrder({
+      symbol: ticket.symbol,
+      side: ticket.side,
+      type: ticket.orderType,
+      time_in_force: ticket.timeInForce,
+      qty: ticket.qty,
+      notional: ticket.notional,
+      limit_price: ticket.limitPrice,
+    });
 
     invalidateAnalyticsCache();
-    await trackOrderPlaced(symbol, Number(body.notional ?? 0) || Number(body.qty ?? 0) * Number(body.limit_price ?? 0));
+    await trackOrderPlaced(
+      ticket.symbol,
+      Number(ticket.notional ?? 0) || Number(ticket.qty ?? 0) * Number(ticket.limitPrice ?? 0),
+    );
     return NextResponse.json({ ok: true, message: "Paper order submitted.", order });
   } catch (error) {
     if (error instanceof AlpacaError) {
       return NextResponse.json(
         {
           ok: false,
-          message: mapOrderError(error, body.availableBuyingPower),
+          message: mapOrderError(error, typeof body.availableBuyingPower === "number" ? body.availableBuyingPower : undefined),
           status: error.status,
           payload: error.payload,
         },
@@ -172,9 +178,9 @@ export async function DELETE(request: Request) {
     const url = new URL(request.url);
     const orderId = url.searchParams.get("id");
 
-    if (!orderId) {
+    if (!orderId || !/^[0-9a-f-]{36}$/i.test(orderId)) {
       return NextResponse.json(
-        { ok: false, message: "Order id is required." },
+        { ok: false, message: "A valid order id is required." },
         { status: 400 },
       );
     }
@@ -216,6 +222,14 @@ function mapOrderError(error: AlpacaError, availableBuyingPower?: number) {
   }
 
   return rawMessage || "Order rejected by Alpaca.";
+}
+
+function safeRouteSymbol(symbol: string) {
+  try {
+    return fromRouteSymbol(symbol);
+  } catch {
+    return symbol;
+  }
 }
 
 function parseOrderTab(value: string | null) {

@@ -14,7 +14,7 @@ type AnalyticsPageProps = {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Analytics | Vault",
+  title: "Analytics",
   description: "Risk, return, trade, and concentration analytics for your paper trading account.",
   robots: {
     index: false,

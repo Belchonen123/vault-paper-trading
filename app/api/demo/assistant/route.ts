@@ -1,13 +1,17 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 
+import { ASSISTANT_MODEL, CHAT_MAX_TOKENS, REFUSAL_MESSAGE } from "@/lib/ai/models";
 import { getDemoData } from "@/lib/demo/generator";
+import { logServerError } from "@/lib/logger";
 import { trackServerEvent } from "@/lib/observability/events";
+import { checkRateLimit, clientAddress } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { message?: string };
-  const rawMessage = body.message?.trim() ?? "";
+  const rawMessage = (typeof body.message === "string" ? body.message : "").trim().slice(0, 1000);
   const message = rawMessage.toLowerCase();
   const data = getDemoData();
   const top = [...data.dashboard.positions].sort((a, b) => b.marketValue - a.marketValue)[0];
@@ -17,8 +21,15 @@ export async function POST(request: Request) {
   await trackServerEvent("demo_started", "demo-visitor", { route: "/demo/assistant", action: "assistant_message" });
   await trackServerEvent("assistant_message_sent", "demo-visitor", { mode: "demo" });
 
-  if (process.env.ANTHROPIC_API_KEY && rawMessage) {
-    const answer = await askClaude(rawMessage).catch(() => null);
+  // The demo is open to anyone, so the model is only called a few times a
+  // minute per address; past that the scripted answers below take over.
+  const withinLimit = checkRateLimit(`demo-assistant:${clientAddress(request)}`, 6, 60_000).allowed;
+
+  if (process.env.ANTHROPIC_API_KEY && rawMessage && withinLimit) {
+    const answer = await askClaude(rawMessage).catch((error) => {
+      logServerError(error, { route: "/api/demo/assistant", action: "askClaude" });
+      return null;
+    });
     if (answer) {
       return NextResponse.json({ answer });
     }
@@ -50,17 +61,12 @@ async function askClaude(message: string) {
     .join("\n");
   const watchlists = data.watchlists.map((watchlist) => `${watchlist.name}: ${watchlist.symbols.join(", ")}`).join("\n");
 
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-      "x-api-key": process.env.ANTHROPIC_API_KEY ?? "",
-    },
-    body: JSON.stringify({
-      model: "claude-sonnet-4-6",
-      max_tokens: 500,
-      system: `You are the Vault portfolio assistant in public demo mode. This is simulated paper-trading data, not a real user account.
+  const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  const response = await anthropic.messages.create({
+    model: ASSISTANT_MODEL,
+    max_tokens: CHAT_MAX_TOKENS,
+    output_config: { effort: "low" },
+    system: `You are the Vault portfolio assistant in public demo mode. This is simulated paper-trading data, not a real user account.
 
 Current demo portfolio:
 Total equity: ${money(data.dashboard.account.equity)}
@@ -77,16 +83,20 @@ Watchlists:
 ${watchlists}
 
 You can explain positions, P&L, concentration, trading behavior, and financial concepts. You cannot recommend buying or selling anything, predict future prices, or give tax/legal advice. Be concise, grounded in the demo data, and clear that this is illustrative.`,
-      messages: [{ role: "user", content: message }],
-    }),
+    messages: [{ role: "user", content: message }],
   });
 
-  if (!response.ok) {
-    return null;
+  if (response.stop_reason === "refusal") {
+    return REFUSAL_MESSAGE;
   }
 
-  const payload = (await response.json()) as { content?: Array<{ type: string; text?: string }> };
-  return payload.content?.find((part) => part.type === "text")?.text?.trim() ?? null;
+  const text = response.content
+    .filter((block): block is Anthropic.TextBlock => block.type === "text")
+    .map((block) => block.text)
+    .join("")
+    .trim();
+
+  return text || null;
 }
 
 function money(value: number) {

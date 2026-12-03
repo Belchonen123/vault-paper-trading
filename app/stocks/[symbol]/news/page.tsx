@@ -18,7 +18,7 @@ export function generateMetadata({ params }: NewsPageProps): Metadata {
   const symbol = fromRouteSymbol(params.symbol);
 
   return {
-    title: `${symbol} News | Vault`,
+    title: `${symbol} News`,
     description: `Latest market news for ${symbol}.`,
     robots: {
       index: false,

@@ -9,7 +9,7 @@ import { getDashboardSnapshot, parseDashboardSimulation } from "@/lib/dashboard-
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Dashboard | Vault",
+  title: "Dashboard",
   description: "Portfolio dashboard for Vault.",
   robots: {
     index: false,

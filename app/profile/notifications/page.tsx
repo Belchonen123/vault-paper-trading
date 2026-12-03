@@ -4,7 +4,7 @@ import { PageTransition } from "@/components/navigation/page-transition";
 import { NotificationPreferencesClient } from "@/components/notifications/notification-preferences-client";
 
 export const metadata: Metadata = {
-  title: "Notification Preferences | Vault",
+  title: "Notification Preferences",
 };
 
 export default function NotificationPreferencesPage() {

@@ -4,16 +4,17 @@ import { NextResponse } from "next/server";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { ASSISTANT_MODEL, CHAT_MAX_TOKENS, FAST_MODEL, REFUSAL_MESSAGE } from "@/lib/ai/models";
 import { buildAssistantContext } from "@/lib/assistant-context";
 import { logServerError } from "@/lib/logger";
 import { recordAdminUsageEvent } from "@/lib/observability/admin-events";
 import { trackServerEvent } from "@/lib/observability/events";
+import { checkRateLimit, clientAddress } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 const DEFAULT_USER_ID = "demo-user";
-const SONNET_MODEL = "claude-sonnet-4-6";
-const HAIKU_MODEL = "claude-haiku-4-5";
+const maxMessageCharacters = 4000;
 const maxContextMessages = 20;
 const maxInputCharacters = 24_000;
 
@@ -35,6 +36,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Message is required." }, { status: 400 });
   }
 
+  if (message.length > maxMessageCharacters) {
+    return NextResponse.json(
+      { message: `Keep each message under ${maxMessageCharacters.toLocaleString("en-US")} characters.` },
+      { status: 400 },
+    );
+  }
+
+  const rateLimit = checkRateLimit(`assistant:${clientAddress(request)}`, 10, 60_000);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { message: "You're sending messages quickly. Wait a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+    );
+  }
+
   const context = await buildAssistantContext(DEFAULT_USER_ID, "Trader");
 
   if (context.quota.remaining <= 0) {
@@ -53,7 +69,7 @@ export async function POST(request: Request) {
 
   const encoder = new TextEncoder();
   const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-  const model = shouldUseHaiku(message, body.costSensitive) ? HAIKU_MODEL : SONNET_MODEL;
+  const model = shouldUseHaiku(message, body.costSensitive) ? FAST_MODEL : ASSISTANT_MODEL;
   const messages = prepareMessages(body.history ?? [], message);
   const conversationId = await persistUserMessage(body.conversationId, message);
   await Promise.all([
@@ -92,11 +108,11 @@ export async function POST(request: Request) {
 
         send("done", { ok: true });
       } catch (error) {
-        if (model !== HAIKU_MODEL) {
+        if (model !== FAST_MODEL && !assistantText) {
           try {
             await streamClaude({
               anthropic,
-              model: HAIKU_MODEL,
+              model: FAST_MODEL,
               system: context.systemPrompt,
               messages,
               onText: (text) => {
@@ -147,15 +163,24 @@ async function streamClaude({
 }) {
   const stream = await anthropic.messages.create({
     model,
-    max_tokens: 900,
+    max_tokens: CHAT_MAX_TOKENS,
+    // Chat answers are short; low effort keeps the first words quick.
+    output_config: { effort: "low" },
     system,
     messages,
     stream: true,
   });
+  let wroteText = false;
 
   for await (const event of stream) {
     if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+      wroteText = true;
       onText(event.delta.text);
+    }
+
+    // The model can decline a request; say so instead of ending in silence.
+    if (event.type === "message_delta" && event.delta.stop_reason === "refusal" && !wroteText) {
+      onText(REFUSAL_MESSAGE);
     }
   }
 }
@@ -163,6 +188,7 @@ async function streamClaude({
 function prepareMessages(history: NonNullable<AssistantChatBody["history"]>, message: string) {
   const clippedHistory = history
     .slice(-maxContextMessages)
+    .filter((item) => (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.trim())
     .map((item) => ({
       role: item.role,
       content: item.content.slice(0, 4000),

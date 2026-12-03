@@ -22,7 +22,7 @@ export function generateMetadata({ params }: StockPageProps): Metadata {
   const routeSymbol = toRouteSymbol(symbol);
 
   return {
-    title: `${symbol} | Vault`,
+    title: symbol,
     description: `Track ${name}, live paper trading prices, and watchlist status in Vault.`,
     openGraph: {
       title: `${symbol} | Vault`,

@@ -5,7 +5,7 @@ import { AutomationBuilderClient } from "@/components/automations/automation-bui
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Automations | Vault",
+  title: "Automations",
   description: "Build visual IF-THEN trading automations.",
   robots: { index: false, follow: false },
 };

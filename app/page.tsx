@@ -13,9 +13,10 @@ import {
 
 import { LandingCta } from "@/components/landing/landing-cta";
 import { PortfolioDemo } from "@/components/landing/portfolio-demo";
+import { CONTACT_EMAIL, GITHUB_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Vault | Paper Trading With Live Market Data",
+  title: { absolute: "Vault | Paper Trading With Live Market Data" },
   description:
     "Practice stock trading with live market data, Convex-backed watchlists, Alpaca paper trading, and zero financial risk.",
   alternates: {
@@ -39,7 +40,7 @@ export const metadata: Metadata = {
 const features = [
   {
     title: "Real-Time Market Data",
-    body: "IEX feed support with live prices and resilient fallback states.",
+    body: "Alpaca market data refreshed every few seconds, with clear fallback states.",
     icon: LineChart,
   },
   {
@@ -70,9 +71,9 @@ const features = [
 ];
 
 const steps = [
-  "Sign up free",
-  "Connect your Alpaca paper account",
-  "Start trading with live data",
+  "Open the demo, no account needed",
+  "Place paper orders against real market prices",
+  "Review your analytics or ask the assistant",
 ];
 
 const showcases = [
@@ -226,13 +227,13 @@ export default function Home() {
               Paper trading only. Not affiliated with Alpaca, Robinhood, or any broker. Educational use.
             </p>
           </div>
-          <div className="flex gap-3">
-            <Link className="touch-hit flex items-center gap-2 text-sm text-muted-foreground hover:text-white" href="https://github.com/" target="_blank">
+          <div className="flex flex-col gap-3 sm:flex-row sm:gap-5">
+            <Link className="touch-hit flex items-center gap-2 text-sm text-muted-foreground hover:text-white" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               GitHub
             </Link>
-            <Link className="touch-hit flex items-center gap-2 text-sm text-muted-foreground hover:text-white" href="mailto:hello@example.com">
-              <Mail className="h-4 w-4" />
-              Contact
+            <Link className="touch-hit flex items-center gap-2 text-sm text-muted-foreground hover:text-white" href={`mailto:${CONTACT_EMAIL}`}>
+              <Mail className="h-4 w-4" aria-hidden="true" />
+              {CONTACT_EMAIL}
             </Link>
           </div>
         </div>
