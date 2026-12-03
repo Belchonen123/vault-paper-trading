@@ -9,8 +9,10 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as aiModels from "../aiModels.js";
 import type * as assistant from "../assistant.js";
 import type * as automations from "../automations.js";
+import type * as autopilot from "../autopilot.js";
 import type * as backtests from "../backtests.js";
 import type * as bots from "../bots.js";
 import type * as briefings from "../briefings.js";
@@ -28,8 +30,10 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  aiModels: typeof aiModels;
   assistant: typeof assistant;
   automations: typeof automations;
+  autopilot: typeof autopilot;
   backtests: typeof backtests;
   bots: typeof bots;
   briefings: typeof briefings;

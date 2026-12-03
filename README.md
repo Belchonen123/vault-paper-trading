@@ -244,6 +244,17 @@ npx convex deploy
 
 Use a production Convex deploy key in CI or Vercel build settings.
 
+## Autopilot experiments
+
+`/dashboard/autopilot` runs eight trading methods side by side, every weekday at about 3:15 pm New York time: buy and hold (the yardstick), weekly dollar-cost averaging, two moving-average crossovers (20/50 and 50/200 days), two RSI mean-reversion settings (30/70 and 40/60) and two Bollinger breakouts (1 and 2 standard deviations), all on SPY with $1,000 each. Each method decides from real Alpaca daily bars using the same strategy code as the backtester (`lib/backtest/strategies`), and the page ranks them against simply holding SPY.
+
+- **Off by default.** The owner turns it on and picks methods on the page, with an operator code.
+- **Two modes.** *Simulate* records each trade at the day's price. *Paper orders* also sends a market order to the Alpaca paper account, and only works when the host sets `AUTOPILOT_PAPER_ORDERS=true`.
+- **Guardrails.** A method can spend only its own budget, can sell only shares it bought, trades at most once a day, and every order is capped (default $2,500). If Alpaca has no data, nothing trades; the runner never falls back to made-up prices.
+- **How it runs.** A Convex cron (`convex/crons.ts`) calls `POST /api/autopilot/run` with a shared secret; the step logic is pure and tested (`lib/autopilot/engine.ts`, `npm test`). Convex writes require the same secret.
+
+Setup: set `AUTOPILOT_SERVER_SECRET` and `AUTOPILOT_OPERATOR_CODE` on the host, set `AUTOPILOT_SERVER_SECRET` and `AUTOPILOT_RUN_URL` on Convex, push the Convex functions, then turn it on from the page.
+
 ## Bot Lab
 
 Bot Lab lives at `/lab` and is designed as a public, shareable research surface. It starts 10 bots with $10,000 each, ranks them by return/risk metrics, and keeps losing strategies visible instead of hiding them.

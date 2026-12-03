@@ -15,5 +15,6 @@ crons.interval("evaluate Bot Lab bots", { minutes: 1 }, internal.bots.evaluateRu
 crons.daily("snapshot Bot Lab bots", { hourUTC: 20, minuteUTC: 30 }, internal.bots.snapshotBots, {});
 crons.daily("reconcile Bot Lab accounting", { hourUTC: 21, minuteUTC: 15 }, internal.bots.reconcileBots, {});
 crons.daily("write Bot Lab daily summary", { hourUTC: 21, minuteUTC: 0 }, internal.bots.generateDailySummary, {});
+crons.cron("run autopilot experiments", "15 20 * * 1-5", internal.autopilot.triggerDailyRun, {});
 
 export default crons;
