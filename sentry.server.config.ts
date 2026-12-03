@@ -1,0 +1,13 @@
+import * as Sentry from "@sentry/nextjs";
+
+import { scrubEventPII } from "@/lib/observability/scrub";
+
+Sentry.init({
+  dsn: process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN,
+  environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
+  tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1,
+  sendDefaultPii: process.env.SENTRY_SEND_DEFAULT_PII === "true",
+  beforeSend(event) {
+    return scrubEventPII(event);
+  },
+});

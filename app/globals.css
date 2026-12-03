@@ -1,0 +1,159 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .touch-hit {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .input {
+    @apply min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-white outline-none transition focus:border-primary;
+  }
+
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .skeleton-shimmer::after {
+    animation: shimmer 1.4s infinite;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.08),
+      transparent
+    );
+    content: "";
+    inset: 0;
+    position: absolute;
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes draw-chart {
+  0% {
+    stroke-dashoffset: 220;
+  }
+
+  55%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@layer base {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ffffff;
+    --card: #1a1a1a;
+    --card-foreground: #ffffff;
+    --popover: #1a1a1a;
+    --popover-foreground: #ffffff;
+    --primary: #00c805;
+    --primary-foreground: #001f01;
+    --secondary: #262626;
+    --secondary-foreground: #ffffff;
+    --muted: #262626;
+    --muted-foreground: #9ca3af;
+    --accent: #202020;
+    --accent-foreground: #ffffff;
+    --destructive: #ff5000;
+    --destructive-foreground: #ffffff;
+    --border: rgba(255, 255, 255, 0.1);
+    --input: rgba(255, 255, 255, 0.15);
+    --ring: #00c805;
+    --chart-1: #00c805;
+    --chart-2: #ff5000;
+    --chart-3: #9ca3af;
+    --chart-4: #ffffff;
+    --chart-5: #1a1a1a;
+    --radius: 0.5rem;
+    --sidebar: #1a1a1a;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #00c805;
+    --sidebar-primary-foreground: #001f01;
+    --sidebar-accent: #262626;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgba(255, 255, 255, 0.1);
+    --sidebar-ring: #00c805;
+  }
+
+  .dark {
+    --background: #0a0a0a;
+    --foreground: #ffffff;
+    --card: #1a1a1a;
+    --card-foreground: #ffffff;
+    --popover: #1a1a1a;
+    --popover-foreground: #ffffff;
+    --primary: #00c805;
+    --primary-foreground: #001f01;
+    --secondary: #262626;
+    --secondary-foreground: #ffffff;
+    --muted: #262626;
+    --muted-foreground: #9ca3af;
+    --accent: #202020;
+    --accent-foreground: #ffffff;
+    --destructive: #ff5000;
+    --destructive-foreground: #ffffff;
+    --border: rgba(255, 255, 255, 0.1);
+    --input: rgba(255, 255, 255, 0.15);
+    --ring: #00c805;
+    --sidebar: #1a1a1a;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #00c805;
+    --sidebar-primary-foreground: #001f01;
+    --sidebar-accent: #262626;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgba(255, 255, 255, 0.1);
+    --sidebar-ring: #00c805;
+  }
+
+  * {
+    @apply border-border outline-ring;
+  }
+
+  html {
+    @apply bg-background font-sans;
+  }
+
+  body {
+    @apply min-h-screen overflow-x-hidden bg-background text-foreground antialiased;
+  }
+
+}
+
+.cl-formFieldInput,
+.cl-otpCodeFieldInput {
+  background-color: #0a0a0a !important;
+  color: #ffffff !important;
+  caret-color: #00c805 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.cl-formFieldInput::placeholder,
+.cl-otpCodeFieldInput::placeholder {
+  color: #9ca3af !important;
+}
+
+.cl-formFieldInput:focus,
+.cl-otpCodeFieldInput:focus {
+  border-color: #00c805 !important;
+  box-shadow: 0 0 0 1px #00c805 !important;
+}
