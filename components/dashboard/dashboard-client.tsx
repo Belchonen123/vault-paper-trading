@@ -435,6 +435,14 @@ export function DashboardClient({ initialSnapshot, demoMode = false, demoWatchli
                   Automations
                 </Link>
               ) : null}
+              {!demoMode ? (
+                <Link
+                  className="hidden min-h-11 items-center rounded-md border border-border bg-card px-3 text-sm font-medium text-muted-foreground transition hover:text-white active:scale-[0.97] md:inline-flex"
+                  href="/dashboard/autopilot"
+                >
+                  Autopilot
+                </Link>
+              ) : null}
               <ConnectionIndicator assetClass={snapshot.assetClass} />
               {demoMode ? <DemoAssetPill assetClass={snapshot.assetClass} /> : <AssetToggle />}
             </div>
