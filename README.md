@@ -1,6 +1,52 @@
 # Vault
 
-Vault is a mobile-first paper trading platform built with Next.js, Convex, Clerk, and Alpaca's paper trading API. It gives users a real-time stock trading experience with live market data, watchlists, portfolio analytics, and order-ticket guardrails without risking real money.
+Vault is a mobile-first paper trading platform built with Next.js, Convex, Clerk, and Alpaca's paper trading API. It gives people a brokerage-style trading experience (market prices that refresh every few seconds, watchlists, portfolio analytics, backtests, an AI assistant and order-ticket guardrails) without risking real money.
+
+![Vault landing page](docs/screenshots/landing.png)
+
+## The story
+
+**The problem.** Most people learn to trade either with real money, which is expensive tuition, or on toy simulators that feel nothing like a broker. Vault is the middle path: a real broker API (Alpaca's paper account), real market prices and real order rules, with nothing at stake. It is also a portfolio piece, so the best parts had to be reachable in seconds without creating an account.
+
+**What was hard.**
+
+1. *Keeping broker keys away from the browser.* The first version streamed prices over a WebSocket opened in the browser, which meant any key given to that stream shipped to every visitor. Prices now go through a server route (`/api/market/prices`) and the keys never leave the server. The cost is that prices are polled every few seconds instead of streamed, and the interface says so.
+2. *An open demo that cannot be abused.* The dashboard works without sign-in on one shared paper account, so every order is checked on the server (`lib/orders/validate.ts`): symbol, side, quantity, order type, price limits, and a per-visitor rate limit. A bad request gets a plain message, not a provider error.
+3. *An automated trader that cannot run away.* Autopilot tests eight methods side by side. Each method can spend only its own budget, sell only shares it bought, trade once per market day, and every order is capped. If the market data is missing, nothing trades; it never falls back to invented prices. The decision step is a pure function with tests (`lib/autopilot/engine.ts`).
+4. *Telling real numbers from generated ones.* The no-sign-up demo and the Bot Lab run on generated data, and each says so on the page. Autopilot and the backtester use real Alpaca bars. See "Honest status" below.
+
+**How it fits together.**
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    Demo["/demo (no sign-up, seeded data)"]
+    App["/dashboard, /stocks (shared paper account)"]
+    Lab["/lab (simulated leaderboard)"]
+  end
+  subgraph Next["Next.js server routes"]
+    DemoAPI["/api/demo/*"]
+    Prices["/api/market/prices"]
+    Orders["/api/orders (validated, rate-limited)"]
+    Chat["/api/assistant/chat"]
+    Run["/api/autopilot/run (shared secret)"]
+  end
+  Demo --> DemoAPI --> Gen["Seeded generator"]
+  App --> Prices --> Alpaca["Alpaca market data + paper trading"]
+  App --> Orders --> Alpaca
+  App --> Chat --> Claude["Anthropic Claude"]
+  App <--> Convex["Convex: watchlists, alerts, briefings, autopilot books"]
+  Lab --> Convex
+  Cron["Convex cron, weekdays"] --> Run --> Alpaca
+  Run --> Convex
+```
+
+## Honest status
+
+- **Real:** market prices, the paper account, orders, the backtester and Autopilot all use Alpaca data. Tests cover the indicators, the backtest engine, order validation and the autopilot engine (`npm test`, 34 tests).
+- **Generated:** `/demo` uses a seeded fictional portfolio. The Bot Lab at `/lab` is a simulation: its prices, trades and statistics come from a formula in `convex/bots.ts`, and every lab page carries a notice saying so.
+- **Not built:** per-user brokerage accounts (every visitor shares one paper account), streaming prices, and sending Bot Lab orders to a broker.
+- **Known gaps:** the Bot Lab admin functions in Convex are not yet restricted to admins, and 15 dependency advisories remain until the app moves to Next 15.
 
 ## Live Demo
 
@@ -17,14 +63,13 @@ The demo mode is built for recruiters and portfolio visitors. It uses a seeded s
 
 ## Screenshots
 
-Add screenshots after deployment:
+| Demo dashboard (`/demo`) | Autopilot (`/dashboard/autopilot`) |
+|---|---|
+| ![Demo dashboard](docs/screenshots/demo.png) | ![Autopilot](docs/screenshots/autopilot.png) |
 
-- Landing page: `/`
-- Demo dashboard: `/demo`
-- Demo stock detail: `/demo/stocks/AAPL`
-- Demo analytics: `/demo/analytics`
-- Demo assistant: `/demo/assistant`
-- Recording: add a 30-second Loom or YouTube walkthrough after deployment
+| Bot Lab (`/lab`, simulated) | Phone menu |
+|---|---|
+| ![Bot Lab](docs/screenshots/lab.png) | ![Phone menu](docs/screenshots/mobile-menu.png) |
 
 ## Stack
 
@@ -50,17 +95,18 @@ Add screenshots after deployment:
 
 - Dark Robinhood-inspired landing page
 - Public no-sign-up demo at `/demo` with realistic seeded trading data
-- Auth-protected dashboard and stock pages
+- Dashboard and stock pages on one shared Alpaca paper account (no sign-in required); Clerk sign-in is available at `/sign-in`
 - Portfolio value, buying power, cash, P&L, and history chart
 - Backtesting engine for buy-and-hold, DCA, moving-average crossover, RSI reversion, and Bollinger breakout strategies
 - No-code IF-THEN automation builder with visual triggers, conditions, actions, run logs, templates, and public sharing
 - Daily AI market briefings at `/dashboard/briefing`, generated from positions, watchlists, Finnhub news, economic calendars, and Alpaca/Finnhub market context
-- Public Bot Lab at `/lab` where 10 paper-trading bots compete with internal Convex accounting, daily stats, statistical significance labels, and daily journal posts
+- Autopilot at `/dashboard/autopilot`: eight methods tested side by side on real SPY prices, off by default
+- Bot Lab at `/lab`: a **simulated** leaderboard of 10 strategies (generated prices and statistics, labelled as such on every page)
 - Convex-backed custom watchlists with drag reorder
 - Prices from Alpaca market data through a server route, refreshed every few seconds (the API keys never reach the browser)
 - Stock detail page with star-to-watchlist action
 - Stock and crypto detail pages with candlestick charts, stats, peers, and crypto-specific order UX
-- Mobile bottom navigation
+- Mobile bottom navigation with a More menu that reaches every dashboard page
 - Full-screen mobile search
 - Full-screen mobile order ticket sheet
 - Operational banners for market closed, Alpaca outages, rate limits, and invalid keys
@@ -257,17 +303,13 @@ Setup: set `AUTOPILOT_SERVER_SECRET` and `AUTOPILOT_OPERATOR_CODE` on the host, 
 
 ## Bot Lab
 
-Bot Lab lives at `/lab` and is designed as a public, shareable research surface. It starts 10 bots with $10,000 each, ranks them by return/risk metrics, and keeps losing strategies visible instead of hiding them.
+Bot Lab lives at `/lab`. It is a **simulation**: a demo of a strategy leaderboard (ranking, equity curves, risk statistics, a daily journal), not a record of trades.
 
-Implementation notes:
-
-- Option A is implemented: one Alpaca paper account with Convex virtual bot-level accounting.
-- Paper orders are represented in `botOrders`; when `BOT_LAB_EXECUTE_LIVE=true`, order ids are tagged for Alpaca reconciliation.
-- Option B remains the upgrade path: 10 separate Alpaca paper accounts with separate API keys for fully isolated broker-side P&L.
-- Convex jobs evaluate bots every minute, snapshot equity at 4:30 PM ET, reconcile accounting after the close, and generate a 5 PM ET daily journal.
-- Claude Discretionary is constrained to max 25% position size, max 6 positions, and one rebalance per day.
-- Statistical labels intentionally warn when sample size is weak; under 30 days shows insufficient data.
-- Admin controls are available at `/admin/bots` for configured `ADMIN_USER_IDS`.
+- Prices, signals, backtest figures and the significance statistics are generated by a formula in `convex/bots.ts`. No market data is read and no orders are sent to a broker.
+- Every lab page shows a "Simulated demo" notice (`components/bots/simulation-notice.tsx`) and points to Autopilot for strategies run on real prices.
+- Convex jobs advance the simulation every minute, snapshot it daily and write a journal entry.
+- Admin controls are at `/admin/bots` for configured `ADMIN_USER_IDS`.
+- The real version of this idea is Autopilot (above). Rebuilding the lab on the autopilot engine is the upgrade path.
 
 ## Deployment
 

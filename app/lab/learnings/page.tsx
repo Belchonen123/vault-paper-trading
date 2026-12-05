@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
+import { SimulationNotice } from "@/components/bots/simulation-notice";
+
 export const metadata: Metadata = {
-  title: "What We Learned | Bot Lab",
+  title: "How to Read the Lab | Bot Lab",
+  description: "The rules the Bot Lab leaderboard is designed around. The lab itself runs on generated data.",
 };
 
 export default function LearningsPage() {
@@ -14,12 +17,13 @@ export default function LearningsPage() {
           <ArrowLeft className="h-4 w-4" />
           Bot Lab
         </Link>
-        <h1 className="mt-6 text-4xl font-semibold text-white">What we learned</h1>
-        <p className="mt-3 text-muted-foreground">Bot Lab is meant to be honest about both wins and failures. These notes should become more useful as sample size grows.</p>
+        <h1 className="mt-6 text-4xl font-semibold text-white">How to read the lab</h1>
+        <p className="mt-3 text-muted-foreground">The lab runs on generated data, so it has no trading results to report. These are the rules the leaderboard is designed around, and they apply to any strategy comparison.</p>
+        <SimulationNotice className="mt-6" />
         <div className="mt-6 grid gap-4">
           {[
             ["Sample size beats vibes", "A bot leading after two weeks is interesting, not conclusive. Significance labels keep early winners from looking smarter than they are."],
-            ["Backtests are a hypothesis", "The live-vs-backtest comparison is there to expose regime shifts and broken assumptions, not to sell a curve-fit story."],
+            ["Backtests are a hypothesis", "Comparing a backtest with what happens afterwards exposes regime shifts and broken assumptions. A backtest alone is a curve-fit story."],
             ["Cash is a position", "Several strategies intentionally sit in cash when their signal is weak. That can look boring, but it is part of the strategy."],
             ["Losses stay visible", "Failing bots remain on the board because negative evidence is still evidence. Hiding losers would make the lab less credible."],
           ].map(([title, body]) => (

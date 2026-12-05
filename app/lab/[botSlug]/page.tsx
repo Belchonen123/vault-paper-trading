@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Code2, ShieldAlert } from "lucide-react";
 
+import { SimulationNotice } from "@/components/bots/simulation-notice";
 import { BotEquityChart } from "@/components/bots/bot-equity-chart";
 import { getBotDetailData } from "@/lib/bots/data";
 import { getBotDefinition } from "@/lib/bots/definitions";
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: { params: { botSlug: string }
   const definition = getBotDefinition(params.botSlug);
   return {
     title: `${definition?.name ?? "Bot"} | Bot Lab`,
-    description: definition?.description,
+    description: definition ? `${definition.description} Simulated demo: generated data, not market results.` : undefined,
   };
 }
 
@@ -31,13 +32,15 @@ export default async function BotDetailPage({ params }: { params: { botSlug: str
           Bot Lab
         </Link>
 
+        <SimulationNotice className="mt-4" />
+
         <section className="mt-6 rounded-lg border border-border bg-card p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <div className="inline-flex min-h-10 items-center rounded-full border border-primary/30 bg-primary/10 px-3 text-sm font-medium text-primary">{detail.bot.status}</div>
               <h1 className="mt-4 text-4xl font-semibold tracking-normal text-white">{detail.bot.name}</h1>
               <p className="mt-3 max-w-3xl text-muted-foreground">{detail.bot.description}</p>
-              <p className="mt-3 text-sm text-muted-foreground">Active for {days} days. Paper trading only; not investment advice.</p>
+              <p className="mt-3 text-sm text-muted-foreground">Simulated for {days} days. No orders are placed; not investment advice.</p>
             </div>
             <Link className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-4 text-sm font-semibold text-white transition hover:bg-white/5" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               <Code2 className="h-4 w-4" />
@@ -60,7 +63,7 @@ export default async function BotDetailPage({ params }: { params: { botSlug: str
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold text-white">Equity curve</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Bot performance overlaid with SPY benchmark.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Simulated equity, overlaid with the simulated buy-and-hold bot.</p>
             </div>
           </div>
           <BotEquityChart snapshots={detail.snapshots} benchmark={detail.benchmark} />
@@ -69,9 +72,9 @@ export default async function BotDetailPage({ params }: { params: { botSlug: str
         <section className="mt-6 grid gap-6 lg:grid-cols-[420px_1fr]">
           <div className="rounded-lg border border-border bg-card p-5">
             <ShieldAlert className="h-5 w-5 text-primary" />
-            <h2 className="mt-4 text-xl font-semibold text-white">Statistical significance</h2>
+            <h2 className="mt-4 text-xl font-semibold text-white">Statistical significance (illustrative)</h2>
             <div className="mt-4 space-y-3 text-sm">
-              <Line label="Outperformance vs SPY" value={`${percent(annualizedOutperformance)} per year`} />
+              <Line label="Gap to buy-and-hold bot" value={`${percent(annualizedOutperformance)} per year`} />
               <Line label="T-statistic" value={(stats?.tStatistic ?? 0).toFixed(2)} />
               <Line label="P-value" value={stats?.pValue === undefined ? "n/a" : stats.pValue.toFixed(3)} />
               <Line label="Significance" value={stats?.significanceLabel ?? "Insufficient data"} />
@@ -79,7 +82,7 @@ export default async function BotDetailPage({ params }: { params: { botSlug: str
             </div>
           </div>
           <div className="rounded-lg border border-border bg-card p-5">
-            <h2 className="text-xl font-semibold text-white">Recent trades</h2>
+            <h2 className="text-xl font-semibold text-white">Recent simulated trades</h2>
             <div className="mt-4 divide-y divide-border">
               {detail.orders.slice(0, 20).map((order, index) => (
                 <div key={`${order.symbol}-${order.submittedAt}-${index}`} className="flex items-center justify-between gap-4 py-3 text-sm">
@@ -100,10 +103,10 @@ export default async function BotDetailPage({ params }: { params: { botSlug: str
         <section className="mt-6 grid gap-6 lg:grid-cols-2">
           <details className="rounded-lg border border-border bg-card p-5">
             <summary className="cursor-pointer text-xl font-semibold text-white">How this bot works</summary>
-            <p className="mt-4 text-sm leading-6 text-muted-foreground">{detail.bot.description} The live implementation uses Convex internal accounting by default and tags Alpaca paper orders with a bot id when live execution is enabled.</p>
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">{detail.bot.description} In this demo the strategy is not evaluated on market data: a scheduled job generates its prices and signals from a formula and keeps the books in Convex. Sending orders to a broker is not built.</p>
           </details>
           <div className="rounded-lg border border-border bg-card p-5">
-            <h2 className="text-xl font-semibold text-white">Live performance vs backtest</h2>
+            <h2 className="text-xl font-semibold text-white">Sample backtest figures (generated)</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {detail.backtests.map((test) => (
                 <div key={test.period} className="rounded-md border border-border bg-background p-3 text-sm">

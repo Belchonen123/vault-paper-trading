@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, BarChart3, Mail, ShieldAlert, Trophy } from "lucide-react";
+import { Activity, BarChart3, ShieldAlert, Trophy } from "lucide-react";
 
+import { SimulationNotice } from "@/components/bots/simulation-notice";
 import { BotLabClient } from "@/components/bots/bot-lab-client";
 import { getBotLabData } from "@/lib/bots/data";
 
@@ -9,10 +10,10 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Bot Lab",
-  description: "Ten paper-trading bots compete in public with honest stats, equity curves, and significance labels.",
+  description: "A simulated leaderboard of ten trading strategies: equity curves, risk statistics and a daily journal, built on generated data.",
   openGraph: {
     title: "Bot Lab by Vault",
-    description: "10 trading strategies competing in real time with paper money.",
+    description: "A simulated leaderboard of 10 trading strategies. Generated data, not market results.",
     images: ["/lab/opengraph-image"],
   },
   twitter: { card: "summary_large_image", title: "Bot Lab by Vault" },
@@ -28,27 +29,28 @@ export default async function LabPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-background px-4 pb-24 pt-5 text-foreground sm:px-6 sm:py-8 lg:px-10">
       <div className="mx-auto max-w-7xl">
+        <SimulationNotice className="mb-6" />
         <section className="relative overflow-hidden rounded-lg border border-border bg-card p-6 sm:p-8">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(0,200,5,0.16),transparent_34%)]" />
           <div className="relative grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
             <div>
               <div className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 text-sm font-medium text-primary">
-                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-primary" />
-                Live updating daily
+                <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+                Simulated demo
               </div>
               <h1 className="mt-6 text-4xl font-semibold tracking-normal text-white sm:text-6xl">Bot Lab</h1>
               <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-                10 trading strategies competing in real time. Updated daily. Started {new Date(data.startedAt).toLocaleDateString()}.
+                Ten trading strategies on one leaderboard, with equity curves, risk statistics and a daily journal. The run is simulated and began {new Date(data.startedAt).toLocaleDateString()}.
               </p>
               <p className="mt-4 max-w-2xl text-sm text-muted-foreground">
-                These bots use Alpaca paper trading. Past performance does not predict future results. Educational research only.
+                No orders are sent to a broker. The figures are generated, so they say nothing about how these strategies perform in a real market. Educational only.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-[0.97]" href="/lab/compare">
                   Compare bots
                 </Link>
                 <Link className="inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold text-white transition hover:bg-white/5 active:scale-[0.97]" href="/lab/learnings">
-                  What we learned
+                  How to read the lab
                 </Link>
               </div>
             </div>
@@ -59,10 +61,10 @@ export default async function LabPage() {
         </section>
 
         <section className="mt-6 grid gap-4 md:grid-cols-4">
-          <Stat icon={<Activity className="h-4 w-4" />} label="Total trades" value={totalTrades.toLocaleString()} />
-          <Stat icon={<BarChart3 className="h-4 w-4" />} label="Notional traded" value={currency(notional)} />
+          <Stat icon={<Activity className="h-4 w-4" />} label="Simulated trades" value={totalTrades.toLocaleString()} />
+          <Stat icon={<BarChart3 className="h-4 w-4" />} label="Simulated notional" value={currency(notional)} />
           <Stat icon={<ShieldAlert className="h-4 w-4" />} label="Days running" value={String(daysRunning)} />
-          <Stat icon={<Trophy className="h-4 w-4" />} label="Best performer" value={best?.bot.name ?? "Pending"} />
+          <Stat icon={<Trophy className="h-4 w-4" />} label="Top of the board" value={best?.bot.name ?? "Pending"} />
         </section>
 
         <section className="mt-6">
@@ -79,15 +81,13 @@ export default async function LabPage() {
               Read all daily notes
             </Link>
           </div>
-          <form action="/api/lab/subscribe" method="post" className="rounded-lg border border-border bg-card p-5">
-            <Mail className="h-5 w-5 text-primary" />
-            <h2 className="mt-4 text-xl font-semibold text-white">Get daily updates</h2>
-            <p className="mt-2 text-sm text-muted-foreground">A 5 PM ET digest with the day&apos;s winner, loser, notable trades, and statistical context.</p>
-            <input name="email" type="email" required placeholder="you@example.com" className="mt-4 h-12 w-full rounded-md border border-border bg-background px-3 text-white outline-none ring-ring transition placeholder:text-muted-foreground focus:ring-2" />
-            <button className="mt-3 min-h-11 w-full rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-[0.97]" type="submit">
-              Subscribe
-            </button>
-          </form>
+          <div className="rounded-lg border border-border bg-card p-5">
+            <h2 className="text-xl font-semibold text-white">Want real numbers?</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Autopilot runs eight methods side by side on real SPY prices with $1,000 of paper money each, and compares every one against simply holding SPY.</p>
+            <Link className="mt-4 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-[0.97]" href="/dashboard/autopilot">
+              Open Autopilot
+            </Link>
+          </div>
         </section>
       </div>
     </main>
