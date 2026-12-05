@@ -105,8 +105,8 @@ export default function Home() {
               Trade with conviction. Risk nothing.
             </p>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">
-              A real-time stock trading experience powered by Alpaca&apos;s paper trading API.
-              Practice trading with live market data and zero risk.
+              A stock and crypto trading experience on Alpaca&apos;s paper trading API.
+              Practice with market prices that refresh every few seconds, and zero risk.
             </p>
             <div className="mt-9">
               <LandingCta />

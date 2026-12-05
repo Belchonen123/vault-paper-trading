@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
+import { SimulationNotice } from "@/components/bots/simulation-notice";
 import { getBotLabData } from "@/lib/bots/data";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Daily Notes | Bot Lab",
+  description: "Daily journal of the simulated Bot Lab. Generated data, not market results.",
 };
 
 export default async function DailyPage() {
@@ -20,6 +22,7 @@ export default async function DailyPage() {
           Bot Lab
         </Link>
         <h1 className="mt-6 text-4xl font-semibold text-white">Daily journal</h1>
+        <SimulationNotice className="mt-6" />
         <div className="mt-6 space-y-4">
           {data.posts.map((post) => (
             <article key={post.date} className="rounded-lg border border-border bg-card p-5">
