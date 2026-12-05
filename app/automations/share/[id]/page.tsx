@@ -13,8 +13,9 @@ export const metadata: Metadata = {
   description: "View a public Vault automation rule.",
 };
 
-export default async function SharedAutomationPage({ params }: { params: { id: string } }) {
-  const automation = await getAutomation(params.id);
+export default async function SharedAutomationPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const automation = await getAutomation(id);
   if (!automation) notFound();
   return <SharedAutomation automation={automation} />;
 }

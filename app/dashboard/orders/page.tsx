@@ -15,12 +15,12 @@ export const metadata: Metadata = {
 
 type OrderTab = "all" | "open" | "filled" | "canceled";
 
-export default function OrdersPage({
+export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams?: { tab?: string };
+  searchParams?: Promise<{ tab?: string }>;
 }) {
-  return <OrdersClient initialTab={parseTab(searchParams?.tab)} />;
+  return <OrdersClient initialTab={parseTab((await searchParams)?.tab)} />;
 }
 
 function parseTab(value?: string): OrderTab {

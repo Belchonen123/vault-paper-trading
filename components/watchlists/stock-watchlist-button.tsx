@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Check, Plus, Star } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/observability/track";
 
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";

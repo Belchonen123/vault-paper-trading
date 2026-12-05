@@ -1,24 +1,22 @@
 "use client";
 
-import { track as trackVercel } from "@vercel/analytics";
-import * as Sentry from "@sentry/nextjs";
 import posthog from "posthog-js";
 
+import { addBreadcrumb } from "@/lib/observability/error-tracker";
 import type { ProductEvent } from "@/lib/observability/events";
 
 export function trackProductEvent(
   event: ProductEvent,
   properties: Record<string, string | number | boolean | null | undefined> = {},
 ) {
-  Sentry.addBreadcrumb({
+  addBreadcrumb({
     category: "user.action",
     message: event,
     level: "info",
     data: properties,
   });
-  trackVercel(event, properties);
 
-  if (process.env.NEXT_PUBLIC_POSTHOG_KEY) {
+  if (posthog.__loaded) {
     posthog.capture(event, properties);
   }
 }
@@ -31,7 +29,7 @@ export function identifyProductUser(
     total_equity_bucket?: string;
   } = {},
 ) {
-  if (process.env.NEXT_PUBLIC_POSTHOG_KEY) {
+  if (posthog.__loaded) {
     posthog.identify(userId, properties);
   }
 }

@@ -1,5 +1,4 @@
-import pino from "pino";
-import * as Sentry from "@sentry/nextjs";
+import { captureException } from "@/lib/observability/error-tracker";
 
 const sensitivePatterns = [
   /APCA-API-KEY-ID["']?\s*[:=]\s*["']?[^"',\s]+/gi,
@@ -11,31 +10,60 @@ const sensitivePatterns = [
   /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
 ];
 
-const logger = pino({
-  level: process.env.NODE_ENV === "development" ? "debug" : "info",
-  base: {
+type LogLevel = "debug" | "info" | "warn" | "error";
+
+const levelValues: Record<LogLevel, number> = { debug: 20, info: 30, warn: 40, error: 50 };
+const redactedKeys = new Set(["apiKey", "api_key", "secret", "token", "authorization", "password"]);
+
+function redact(value: unknown, depth = 0): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value) || depth > 1) {
+    return value;
+  }
+
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([key, item]) => [
+      key,
+      redactedKeys.has(key) ? "[REDACTED]" : redact(item, depth + 1),
+    ]),
+  );
+}
+
+/**
+ * Small structured logger with the same call shape as the `pino` logger it
+ * replaces. `pino` relies on Node streams and worker threads, which are not
+ * available on ChatGPT Sites (Cloudflare Workers); one JSON line per event on
+ * the console is what the platform's log viewer collects.
+ */
+function write(level: LogLevel, fields: unknown, message: string) {
+  const minimum = process.env.NODE_ENV === "development" ? levelValues.debug : levelValues.info;
+  if (levelValues[level] < minimum) {
+    return;
+  }
+
+  const line = JSON.stringify({
+    level,
+    time: new Date().toISOString(),
     service: "vault",
-    environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
-  },
-  timestamp: pino.stdTimeFunctions.isoTime,
-  redact: {
-    paths: [
-      "*.apiKey",
-      "*.api_key",
-      "*.secret",
-      "*.token",
-      "*.authorization",
-      "*.password",
-      "apiKey",
-      "api_key",
-      "secret",
-      "token",
-      "authorization",
-      "password",
-    ],
-    censor: "[REDACTED]",
-  },
-});
+    environment: process.env.NODE_ENV,
+    ...(redact(fields) as Record<string, unknown>),
+    msg: message,
+  });
+
+  if (level === "error") {
+    console.error(line);
+  } else if (level === "warn") {
+    console.warn(line);
+  } else {
+    console.log(line);
+  }
+}
+
+const logger = {
+  debug: (fields: unknown, message: string) => write("debug", fields, message),
+  info: (fields: unknown, message: string) => write("info", fields, message),
+  warn: (fields: unknown, message: string) => write("warn", fields, message),
+  error: (fields: unknown, message: string) => write("error", fields, message),
+};
 
 export type LogContext = {
   userId?: string;
@@ -91,7 +119,7 @@ export function logDebug(message: string, context: LogContext = {}) {
 }
 
 export function logServerError(error: unknown, context: LogContext) {
-  const errorId = Sentry.captureException(error, {
+  const errorId = captureException(error, {
     tags: {
       route: context.route,
       user_id: context.userId ?? context.user_id,

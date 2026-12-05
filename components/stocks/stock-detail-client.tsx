@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, ChevronDown, ExternalLink, Info, Newspaper } from "lucide-react";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/observability/track";
 
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";

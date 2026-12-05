@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node",
+      "@cloudflare/workers-types",
+      "vite/client"
+    ],
+    "incremental": false
+  },
+  "include": [
+    "worker/**/*.ts",
+    "cloudflare-env.d.ts",
+    "lib/connector-preview.d.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Send } from "lucide-react";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/observability/track";
 
 import { Button } from "@/components/ui/button";
 

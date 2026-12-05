@@ -1,7 +1,8 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
+
+import { captureException } from "@/lib/observability/error-tracker";
 
 export default function GlobalError({
   error,
@@ -11,7 +12,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    captureException(error);
     console.error(error);
   }, [error]);
 
@@ -23,7 +24,7 @@ export default function GlobalError({
             <p className="text-sm font-medium uppercase tracking-[0.28em] text-primary">Vault</p>
             <h1 className="mt-4 text-3xl font-semibold text-white">Something went wrong</h1>
             <p className="mt-3 text-muted-foreground">
-              The error was captured for review. Try again, and the app will reload this screen.
+              Try again, and the app will reload this screen.
             </p>
             <button
               className="mt-6 min-h-11 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition active:scale-[0.97]"

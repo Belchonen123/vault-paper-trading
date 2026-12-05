@@ -12,7 +12,7 @@ export async function GET() {
   }
 
   try {
-    throw new Error("Vault synthetic Sentry verification error");
+    throw new Error("Vault synthetic verification error");
   } catch (error) {
     logServerError(error, {
       route: "/api/test-error",
@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json(
       {
         ok: false,
-        message: "Synthetic error captured. Check Sentry for Vault synthetic Sentry verification error.",
+        message: "Synthetic error logged. Check the server logs for Vault synthetic verification error.",
       },
       { status: 500 },
     );

@@ -2,7 +2,6 @@ import { ImageResponse } from "next/og";
 
 import { getFallbackBotLabData } from "@/lib/bots/fallback-data";
 
-export const runtime = "edge";
 export const alt = "Vault Bot Lab leaderboard";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

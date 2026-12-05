@@ -4,11 +4,11 @@ import { AnalyticsClient } from "@/components/analytics/analytics-client";
 import { getAnalyticsData, type AnalyticsRange } from "@/lib/analytics";
 
 type AnalyticsPageProps = {
-  searchParams?: {
+  searchParams?: Promise<{
     range?: string;
     start?: string;
     end?: string;
-  };
+  }>;
 };
 
 export const dynamic = "force-dynamic";
@@ -23,8 +23,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps) {
-  const range = parseAnalyticsRange(searchParams?.range);
-  const data = await getAnalyticsData(range, searchParams?.start, searchParams?.end);
+  const query = await searchParams;
+  const range = parseAnalyticsRange(query?.range);
+  const data = await getAnalyticsData(range, query?.start, query?.end);
 
   return <AnalyticsClient data={data} />;
 }

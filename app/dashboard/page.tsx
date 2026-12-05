@@ -33,14 +33,15 @@ async function DashboardData({
   return <DashboardClient initialSnapshot={snapshot} />;
 }
 
-export default function DashboardPage({
+export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: { simulate?: string; asset?: string };
+  searchParams?: Promise<{ simulate?: string; asset?: string }>;
 }) {
+  const query = await searchParams;
   return (
     <Suspense fallback={<DashboardSkeleton />}>
-      <DashboardData asset={searchParams?.asset} simulate={searchParams?.simulate} />
+      <DashboardData asset={query?.asset} simulate={query?.simulate} />
     </Suspense>
   );
 }

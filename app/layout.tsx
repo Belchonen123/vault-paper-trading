@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { MobileBottomNav } from "@/components/navigation/mobile-bottom-nav";
 import { ObservabilityProvider } from "@/components/providers/observability-provider";
 import { AppConvexProvider } from "@/components/providers/convex-provider";
 import { ToastProvider } from "@/components/ui/toast-provider";
+import { runtimeEnv } from "@/lib/runtime-env";
 import { getSiteUrl } from "@/lib/site";
 import { RealtimeProvider } from "@/lib/realtime/realtime-context";
 import "./globals.css";
@@ -49,14 +48,15 @@ export default function RootLayout({
   return (
     <html lang="en" className={`dark ${inter.variable}`}>
       <body>
-        <ObservabilityProvider>
-          <AppConvexProvider>
+        <ObservabilityProvider
+          posthogHost={runtimeEnv("NEXT_PUBLIC_POSTHOG_HOST")}
+          posthogKey={runtimeEnv("NEXT_PUBLIC_POSTHOG_KEY")}
+        >
+          <AppConvexProvider url={runtimeEnv("NEXT_PUBLIC_CONVEX_URL")}>
             <RealtimeProvider>
               {children}
               <MobileBottomNav />
               <ToastProvider />
-              <Analytics />
-              <SpeedInsights />
             </RealtimeProvider>
           </AppConvexProvider>
         </ObservabilityProvider>
