@@ -67,9 +67,9 @@ The demo mode is built for recruiters and portfolio visitors. It uses a seeded s
 |---|---|
 | ![Demo dashboard](docs/screenshots/demo.png) | ![Autopilot](docs/screenshots/autopilot.png) |
 
-| Bot Lab (`/lab`, simulated) | Phone menu |
+| Bot Lab (`/lab`, simulated) | Demo on a phone |
 |---|---|
-| ![Bot Lab](docs/screenshots/lab.png) | ![Phone menu](docs/screenshots/mobile-menu.png) |
+| ![Bot Lab](docs/screenshots/lab.png) | ![Demo dashboard at phone width](docs/screenshots/mobile.png) |
 
 ## Stack
 
