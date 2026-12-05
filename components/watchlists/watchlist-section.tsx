@@ -178,7 +178,8 @@ function WatchlistOption({
 }
 
 function Sparkline({ values, isPositive }: { values: number[]; isPositive: boolean }) {
-  const points = values.length > 1 ? values : [0, 0];
+  if (values.length < 2) return <span aria-label="Price history unavailable">—</span>;
+  const points = values;
   const min = Math.min(...points);
   const max = Math.max(...points);
   const range = Math.max(max - min, 0.01);
@@ -192,7 +193,7 @@ function Sparkline({ values, isPositive }: { values: number[]; isPositive: boole
     .join(" ");
 
   return (
-    <svg viewBox="0 0 100 36" className="h-9 w-28" role="img" aria-label="1 day sparkline">
+    <svg viewBox="0 0 100 36" className="h-9 w-28" role="img" aria-label="Recent price trend">
       <path d={d} fill="none" stroke={isPositive ? "#00C805" : "#FF5000"} strokeWidth="2.2" />
     </svg>
   );
@@ -242,7 +243,7 @@ function WatchlistItemRow({
   });
   const { prices, status } = useRealtimePrice([item.symbol]);
   const price = prices[item.symbol];
-  const dayChange = price?.dayChangePercent ?? 0;
+  const dayChange = price?.dayChangePercent ?? null;
   const crypto = isCryptoSymbol(item.symbol);
   let longPressTimer: number | null = null;
 
@@ -294,15 +295,15 @@ function WatchlistItemRow({
         ) : "Loading"}
         {price ? (
           <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
-            {status === "delayed" ? "Delayed" : status === "rate_limited" ? "Throttled" : price.label}
+            {price.label === "Simulated" ? "Simulated" : status === "delayed" ? "Delayed" : status === "rate_limited" ? "Throttled" : price.label}
           </span>
         ) : null}
       </p>
-      <p className={cn("text-right", dayChange >= 0 ? "text-[#00C805]" : "text-[#FF5000]")}>
-        <AnimatedNumber value={dayChange} format={(value) => percentFormatter.format(value)} />
+      <p className={cn("text-right", (dayChange ?? 0) >= 0 ? "text-[#00C805]" : "text-[#FF5000]")}>
+        {dayChange === null ? "—" : <AnimatedNumber value={dayChange} format={(value) => percentFormatter.format(value)} />}
       </p>
       <div className="sparkline-cell flex justify-end">
-        <Sparkline values={price?.sparkline ?? []} isPositive={dayChange >= 0} />
+        <Sparkline values={price?.sparkline ?? []} isPositive={(dayChange ?? 0) >= 0} />
       </div>
     </div>
   );

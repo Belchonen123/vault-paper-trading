@@ -10,10 +10,10 @@ export const dynamic = "force-dynamic";
 type PricePayload = {
   symbol: string;
   price: number;
-  dayChangePercent: number;
+  dayChangePercent: number | null;
   sparkline: number[];
   updatedAt: string;
-  label: "Live" | "Last close" | "24/7";
+  label: "Live" | "Last close" | "24/7" | "Simulated";
   assetClass: "stocks" | "crypto";
 };
 
@@ -64,7 +64,7 @@ async function getMarketPrices(symbols: string[], isMarketOpen: boolean): Promis
   const secret = process.env.APCA_API_SECRET_KEY;
 
   if (!key || !secret) {
-    return symbols.map((symbol) => createMockPrice(symbol, isMarketOpen));
+    return symbols.map((symbol) => createMockPrice(symbol));
   }
 
   try {
@@ -84,7 +84,7 @@ async function getMarketPrices(symbols: string[], isMarketOpen: boolean): Promis
         throw new Error("429");
       }
 
-      return symbols.map((symbol) => createMockPrice(symbol, isMarketOpen));
+      return symbols.map((symbol) => createMockPrice(symbol));
     }
 
     const data = (await response.json()) as { bars?: Record<string, AlpacaBar> };
@@ -93,7 +93,7 @@ async function getMarketPrices(symbols: string[], isMarketOpen: boolean): Promis
       const bar = data.bars?.[symbol];
 
       if (!bar?.c) {
-        return createMockPrice(symbol, isMarketOpen);
+        return createMockPrice(symbol);
       }
 
       const open = bar.o || bar.c;
@@ -103,7 +103,7 @@ async function getMarketPrices(symbols: string[], isMarketOpen: boolean): Promis
         symbol,
         price: bar.c,
         dayChangePercent,
-        sparkline: createSparkline(symbol, bar.c, dayChangePercent),
+        sparkline: [],
         updatedAt: new Date().toISOString(),
         label: isMarketOpen ? "Live" : "Last close",
         assetClass: "stocks",
@@ -111,7 +111,7 @@ async function getMarketPrices(symbols: string[], isMarketOpen: boolean): Promis
     });
   } catch (error) {
     logServerError(error, { route: "/api/market/prices", action: "getMarketPrices" });
-    return symbols.map((symbol) => createMockPrice(symbol, isMarketOpen));
+    return symbols.map((symbol) => createMockPrice(symbol));
   }
 }
 
@@ -123,25 +123,29 @@ async function getCryptoPrices(symbols: string[]): Promise<PricePayload[]> {
         getCryptoLatestTrade(symbol),
       ]);
       const mid = quote.bidPrice && quote.askPrice ? (quote.bidPrice + quote.askPrice) / 2 : 0;
-      const price = trade.price || mid;
+      const realTrade = !trade.simulated && trade.price > 0;
+      const realMid = !quote.simulated && mid > 0;
+      const simulated = !realTrade && !realMid;
+      const price = realTrade ? trade.price : realMid ? mid : trade.price || mid;
       const bars = await getCryptoBars(symbol, "15Min", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), new Date().toISOString());
-      const open = price * 0.988;
-      const dayChangePercent = open > 0 ? (price - open) / open : 0;
+      const usableBars = bars.filter((bar) => Boolean(bar.simulated) === simulated);
+      const open = usableBars[0]?.open;
+      const dayChangePercent = open && open > 0 ? (price - open) / open : null;
 
       return {
         symbol,
         price,
         dayChangePercent,
-        sparkline: bars.length > 1 ? bars.slice(-18).map((bar) => bar.close) : createSparkline(symbol, price, dayChangePercent),
-        updatedAt: trade.timestamp,
-        label: "24/7",
+        sparkline: usableBars.slice(-18).map((bar) => bar.close),
+        updatedAt: realMid && !realTrade ? quote.timestamp : trade.timestamp,
+        label: simulated ? "Simulated" : "24/7",
         assetClass: "crypto",
       };
     }),
   );
 }
 
-function createMockPrice(symbol: string, isMarketOpen: boolean): PricePayload {
+function createMockPrice(symbol: string): PricePayload {
   const seed = Array.from(symbol).reduce((total, letter) => total + letter.charCodeAt(0), 0);
   const price = Number((70 + (seed % 220) + Math.sin(seed) * 8).toFixed(2));
   const dayChangePercent = Number((((seed % 13) - 6) / 100).toFixed(4));
@@ -152,7 +156,7 @@ function createMockPrice(symbol: string, isMarketOpen: boolean): PricePayload {
     dayChangePercent,
     sparkline: createSparkline(symbol, price, dayChangePercent),
     updatedAt: new Date().toISOString(),
-    label: isMarketOpen ? "Live" : "Last close",
+    label: "Simulated",
     assetClass: isCryptoSymbol(symbol) ? "crypto" : "stocks",
   };
 }

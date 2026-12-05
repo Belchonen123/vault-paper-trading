@@ -10,6 +10,7 @@ export type CryptoAsset = {
 };
 
 export type CryptoBar = {
+  simulated?: true;
   time: number;
   open: number;
   high: number;
@@ -19,6 +20,7 @@ export type CryptoBar = {
 };
 
 export type CryptoQuote = {
+  simulated?: true;
   symbol: string;
   bidPrice: number;
   askPrice: number;
@@ -26,6 +28,7 @@ export type CryptoQuote = {
 };
 
 export type CryptoTrade = {
+  simulated?: true;
   symbol: string;
   price: number;
   size: number;
@@ -100,7 +103,7 @@ export async function getCryptoLatestQuote(symbol: string): Promise<CryptoQuote>
     }>(`/v1beta3/crypto/us/latest/quotes?symbols=${encodeURIComponent(normalized)}`);
     const quote = data.quotes?.[normalized];
 
-    if (!quote) {
+    if (!quote?.bp || !quote.ap || quote.bp <= 0 || quote.ap <= 0) {
       return createFallbackCryptoQuote(normalized);
     }
 
@@ -125,7 +128,7 @@ export async function getCryptoLatestTrade(symbol: string): Promise<CryptoTrade>
     }>(`/v1beta3/crypto/us/latest/trades?symbols=${encodeURIComponent(normalized)}`);
     const trade = data.trades?.[normalized];
 
-    if (!trade) {
+    if (!trade?.p || trade.p <= 0) {
       return createFallbackCryptoTrade(normalized);
     }
 
@@ -192,6 +195,7 @@ function createFallbackCryptoQuote(symbol: string): CryptoQuote {
 
   return {
     symbol,
+    simulated: true,
     bidPrice: Number((trade.price * 0.9996).toFixed(trade.price < 1 ? 6 : 2)),
     askPrice: Number((trade.price * 1.0004).toFixed(trade.price < 1 ? 6 : 2)),
     timestamp: trade.timestamp,
@@ -214,6 +218,7 @@ function createFallbackCryptoTrade(symbol: string): CryptoTrade {
 
   return {
     symbol: fromRouteSymbol(symbol),
+    simulated: true,
     price: Number((anchor * (1 + Math.sin(seed + Date.now() / 60000) * 0.006)).toFixed(anchor < 1 ? 6 : 2)),
     size: Number((0.01 + (seed % 12) / 10).toFixed(6)),
     timestamp: new Date().toISOString(),
@@ -233,6 +238,7 @@ function createFallbackCryptoBars(symbol: string): CryptoBar[] {
     previous = close;
 
     return {
+      simulated: true,
       time: now - (95 - index) * 900,
       open: Number(open.toFixed(close < 1 ? 6 : 2)),
       high: Number(high.toFixed(close < 1 ? 6 : 2)),

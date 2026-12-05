@@ -15,10 +15,10 @@ import type { RealtimeStatus } from "@/lib/realtime/subscriber-registry";
 export type RealtimePrice = {
   symbol: string;
   price: number;
-  dayChangePercent: number;
+  dayChangePercent: number | null;
   sparkline: number[];
   updatedAt: string;
-  label: "Live" | "Last close" | "24/7";
+  label: "Live" | "Last close" | "24/7" | "Simulated";
   assetClass: "stocks" | "crypto";
 };
 
@@ -46,23 +46,23 @@ export function useRealtimePrice(symbols: string[]) {
         (isCryptoSymbol(symbol) ? cryptoManager : manager).subscribe(symbol, (tick) => {
           setPrices((current) => {
             const existing = current[symbol];
-            const nextPrice = tick.price ?? existing?.price;
+            const nextPrice = tick.price;
             const assetClass = isCryptoSymbol(symbol) ? "crypto" : "stocks";
 
             if (typeof nextPrice !== "number") {
               return current;
             }
 
-            const sparkline = existing?.sparkline?.length
+            const sparkline = existing?.label !== "Simulated" && existing?.sparkline?.length
               ? [...existing.sparkline.slice(-17), nextPrice]
-              : [nextPrice, nextPrice];
+              : [nextPrice];
 
             return {
               ...current,
               [symbol]: {
                 symbol,
                 price: nextPrice,
-                dayChangePercent: existing?.dayChangePercent ?? 0,
+                dayChangePercent: existing?.label === "Simulated" ? null : existing?.dayChangePercent ?? null,
                 sparkline,
                 updatedAt: tick.lastUpdate,
                 label: assetClass === "crypto" ? "24/7" : "Live",
