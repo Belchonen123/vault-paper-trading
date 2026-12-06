@@ -11,17 +11,17 @@ import { getOptionsChainData } from "@/lib/options-data";
 import { cn } from "@/lib/utils";
 
 type OptionsPageProps = {
-  params: {
+  params: Promise<{
     symbol: string;
-  };
-  searchParams?: {
+  }>;
+  searchParams?: Promise<{
     expiration?: string;
     strikes?: string;
-  };
+  }>;
 };
 
-export function generateMetadata({ params }: OptionsPageProps): Metadata {
-  const symbol = fromRouteSymbol(params.symbol);
+export async function generateMetadata({ params }: OptionsPageProps): Promise<Metadata> {
+  const symbol = fromRouteSymbol((await params).symbol);
 
   return {
     title: `${symbol} Options`,
@@ -30,10 +30,11 @@ export function generateMetadata({ params }: OptionsPageProps): Metadata {
 }
 
 export default async function OptionsPage({ params, searchParams }: OptionsPageProps) {
-  const symbol = fromRouteSymbol(params.symbol);
+  const symbol = fromRouteSymbol((await params).symbol);
   const routeSymbol = toRouteSymbol(symbol);
   const backHref = isCryptoSymbol(symbol) ? "/dashboard?asset=crypto" : "/dashboard?asset=stocks";
-  const data = await getOptionsChainData(symbol, searchParams?.expiration, searchParams?.strikes !== "all");
+  const query = await searchParams;
+  const data = await getOptionsChainData(symbol, query?.expiration, query?.strikes !== "all");
 
   return (
     <PageTransition>

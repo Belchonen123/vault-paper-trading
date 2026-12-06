@@ -39,6 +39,9 @@ export function MobileBottomNav() {
   const [isHidden, setIsHidden] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  // After a navigation, focus belongs to the new page, not the More button.
+  const closedByNavigationRef = useRef(false);
   const isPublicAuthRoute =
     pathname === "/" || pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
   const isDemo = pathname === "/demo" || pathname.startsWith("/demo/");
@@ -69,23 +72,30 @@ export function MobileBottomNav() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Close the sheet when the page changes or Escape is pressed.
+  // A route change closes the sheet, including browser back and forward.
   useEffect(() => {
+    closedByNavigationRef.current = true;
     setIsMoreOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!isMoreOpen) return;
-
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsMoreOpen(false);
-        moreButtonRef.current?.focus();
+    const dialog = dialogRef.current;
+    if (!isMoreOpen || !dialog) return;
+    const trigger = moreButtonRef.current;
+    closedByNavigationRef.current = false;
+    dialog.showModal();
+    // A hidden modal would leave the desktop page inert after a resize.
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeOnDesktop = () => { if (desktop.matches) setIsMoreOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    closeOnDesktop();
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      dialog.close();
+      if (trigger?.isConnected && !desktop.matches && !closedByNavigationRef.current) {
+        trigger.focus({ preventScroll: true });
       }
-    }
-
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    };
   }, [isMoreOpen]);
 
   if (isPublicAuthRoute) {
@@ -95,19 +105,30 @@ export function MobileBottomNav() {
   return (
     <>
       {isMoreOpen ? (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <button
-            type="button"
-            aria-label="Close menu"
-            className="absolute inset-0 bg-black/60"
-            onClick={() => setIsMoreOpen(false)}
-          />
-          <div
+          <dialog
+            ref={dialogRef}
             id="mobile-more-menu"
-            role="dialog"
-            aria-modal="true"
             aria-label="More pages"
-            className="safe-bottom absolute inset-x-0 bottom-14 max-h-[70vh] overflow-y-auto rounded-t-xl border-t border-border bg-card p-3"
+            className="safe-bottom fixed inset-x-0 top-auto bottom-14 m-0 max-h-[70vh] w-full max-w-none overflow-y-auto rounded-t-xl border-t border-border bg-card p-3 backdrop:bg-black/60"
+            onCancel={(event) => { event.preventDefault(); setIsMoreOpen(false); }}
+            onClick={(event) => {
+              if (event.target !== event.currentTarget) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              if (event.clientY < rect.top || event.clientY > rect.bottom ||
+                  event.clientX < rect.left || event.clientX > rect.right) setIsMoreOpen(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Tab") return;
+              const items = event.currentTarget.querySelectorAll<HTMLElement>("button, a[href]");
+              const first = items[0], last = items[items.length - 1];
+              if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+              }
+            }}
           >
             <div className="flex items-center justify-between px-2 pb-2">
               <p className="text-sm font-semibold text-white">More</p>
@@ -125,7 +146,7 @@ export function MobileBottomNav() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    onClick={() => setIsMoreOpen(false)}
+                    onClick={() => { closedByNavigationRef.current = true; setIsMoreOpen(false); }}
                     className={cn(
                       "block min-h-11 rounded-md border border-border bg-background px-3 py-2.5 transition active:scale-[0.98]",
                       pathname.startsWith(link.href) && link.href !== "/dashboard" ? "border-primary/50" : "",
@@ -137,8 +158,7 @@ export function MobileBottomNav() {
                 </li>
               ))}
             </ul>
-          </div>
-        </div>
+          </dialog>
       ) : null}
       <nav
         className={cn(

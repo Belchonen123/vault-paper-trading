@@ -13,3 +13,6 @@ Sentry.init({
     return scrubEventPII(event);
   },
 });
+
+// Next 16 builds with Turbopack, which loads this file (not sentry.client.config.ts).
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

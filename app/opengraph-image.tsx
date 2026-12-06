@@ -1,6 +1,5 @@
-import { ImageResponse } from "@vercel/og";
+import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
 export const alt = "Vault - Trade with conviction. Risk nothing.";
 export const size = {
   width: 1200,

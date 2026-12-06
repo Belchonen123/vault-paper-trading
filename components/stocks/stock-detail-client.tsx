@@ -600,8 +600,8 @@ export function StockDetailClient({
   const [aboutOpen, setAboutOpen] = useState(false);
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const price = livePrice?.price ?? initialData.quote.c ?? 0;
-  const dayChange = livePrice?.dayChangePercent ?? ((initialData.quote.dp ?? 0) / 100);
-  const isPositive = dayChange >= 0;
+  const dayChange = livePrice ? livePrice.dayChangePercent : (initialData.quote.dp ?? 0) / 100;
+  const isPositive = (dayChange ?? 0) >= 0;
   const chartBars = initialData.charts[timeframe] ?? [];
 
   return (
@@ -635,23 +635,23 @@ export function StockDetailClient({
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm text-muted-foreground">{crypto ? "Live crypto price" : "Live price"}</p>
+            <p className="text-sm text-muted-foreground">{livePrice?.label === "Simulated" ? "Simulated price" : crypto ? "Crypto price" : "Stock price"}</p>
             <p className="mt-2 text-4xl font-semibold text-white">
               <FlashingLivePrice value={price} assetClass={assetClass} />
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {crypto ? "Crypto market live 24/7" : status === "delayed" ? "Delayed - REST polling" : status === "rate_limited" ? "Slowing down to respect API limits" : livePrice?.label ?? "Live"}
-              {initialData.market.lastRegularClose ? ` · Last regular close: ${formatAssetPrice(initialData.market.lastRegularClose, "stocks")}` : ""}
+              {livePrice?.label === "Simulated" ? "Generated sample quote" : crypto && livePrice ? "Crypto market live 24/7" : status === "delayed" ? "Delayed - REST polling" : status === "rate_limited" ? "Slowing down to respect API limits" : livePrice?.label ?? "Price snapshot"}
+              {livePrice?.label !== "Simulated" && initialData.market.lastRegularClose ? ` · Last regular close: ${formatAssetPrice(initialData.market.lastRegularClose, "stocks")}` : ""}
             </p>
           </div>
           <div className={cn("text-right", isPositive ? "text-primary" : "text-[#FF5000]")}>
             <p className="text-sm">Today</p>
             <p className="mt-1 text-2xl font-semibold">
-              <AnimatedNumber
+              {dayChange === null ? "—" : <AnimatedNumber
                 value={dayChange}
                 format={(value) => percentFormatter.format(value)}
                 className="tabular-nums"
-              />
+              />}
             </p>
           </div>
         </div>

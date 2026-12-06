@@ -43,10 +43,10 @@ flowchart LR
 
 ## Honest status
 
-- **Real:** market prices, the paper account, orders, the backtester and Autopilot all use Alpaca data. Tests cover the indicators, the backtest engine, order validation and the autopilot engine (`npm test`, 34 tests).
+- **Real:** market prices, the paper account, orders, the backtester and Autopilot all use Alpaca data. Tests cover the indicators, the backtest engine, order validation and the autopilot engine (`npm test`, 37 tests).
 - **Generated:** `/demo` uses a seeded fictional portfolio. The Bot Lab at `/lab` is a simulation: its prices, trades and statistics come from a formula in `convex/bots.ts`, and every lab page carries a notice saying so.
 - **Not built:** per-user brokerage accounts (every visitor shares one paper account), streaming prices, and sending Bot Lab orders to a broker.
-- **Known gaps:** the Bot Lab admin functions in Convex are not yet restricted to admins, and 15 dependency advisories remain until the app moves to Next 15.
+- **Known gaps:** the Bot Lab admin functions in Convex are not yet restricted to admins, and 7 dependency advisories remain, all in build and lint tooling (the Sentry build plugin, ESLint, and the `ws` package inside Convex's client), none with a non-breaking fix yet. When no market data provider answers, prices are generated and labelled "Simulated" on screen.
 
 ## Live Demo
 
@@ -73,7 +73,7 @@ The demo mode is built for recruiters and portfolio visitors. It uses a seeded s
 
 ## Stack
 
-- Next.js 14 App Router
+- Next.js 16 App Router, React 19
 - TypeScript
 - Tailwind CSS
 - shadcn-style local UI primitives in `components/ui`
@@ -86,7 +86,7 @@ The demo mode is built for recruiters and portfolio visitors. It uses a seeded s
 - TradingView `lightweight-charts`
 - Framer Motion
 - Vercel Analytics
-- Dynamic Open Graph images with `@vercel/og`
+- Dynamic Open Graph images with `next/og`
 - Sentry error tracking with source map upload
 - PostHog product analytics and error-triggered session replay
 - Vercel Speed Insights for Core Web Vitals
@@ -166,7 +166,7 @@ lib/                 Alpaca, logging, market status, utilities
 lib/demo/            Seeded demo portfolio and trading-history generator
 lib/backtest/        Backtest engine, strategies, and historical data loader
 lib/automations/     Automation rule types, previews, templates, and evaluator
-pages/               Minimal Pages Router compatibility files for Next 14 build
+pages/               Minimal Pages Router compatibility files for the build
 ```
 
 ## Environment Variables
