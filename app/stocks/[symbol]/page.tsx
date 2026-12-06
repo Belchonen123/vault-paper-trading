@@ -11,13 +11,13 @@ import { getStockDetailData } from "@/lib/stock-data";
 import { cn } from "@/lib/utils";
 
 type StockPageProps = {
-  params: {
+  params: Promise<{
     symbol: string;
-  };
+  }>;
 };
 
-export function generateMetadata({ params }: StockPageProps): Metadata {
-  const symbol = fromRouteSymbol(params.symbol);
+export async function generateMetadata({ params }: StockPageProps): Promise<Metadata> {
+  const symbol = fromRouteSymbol((await params).symbol);
   const name = getFriendlyAssetName(symbol);
   const routeSymbol = toRouteSymbol(symbol);
 
@@ -39,7 +39,7 @@ export function generateMetadata({ params }: StockPageProps): Metadata {
 }
 
 export default async function StockPage({ params }: StockPageProps) {
-  const symbol = fromRouteSymbol(params.symbol);
+  const symbol = fromRouteSymbol((await params).symbol);
   const data = await getStockDetailData(symbol);
   const backHref = isCryptoSymbol(symbol) ? "/dashboard?asset=crypto" : "/dashboard?asset=stocks";
 

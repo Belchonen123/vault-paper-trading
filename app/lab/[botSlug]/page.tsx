@@ -10,16 +10,16 @@ import { GITHUB_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { botSlug: string } }): Promise<Metadata> {
-  const definition = getBotDefinition(params.botSlug);
+export async function generateMetadata({ params }: { params: Promise<{ botSlug: string }> }): Promise<Metadata> {
+  const definition = getBotDefinition((await params).botSlug);
   return {
     title: `${definition?.name ?? "Bot"} | Bot Lab`,
     description: definition ? `${definition.description} Simulated demo: generated data, not market results.` : undefined,
   };
 }
 
-export default async function BotDetailPage({ params }: { params: { botSlug: string } }) {
-  const detail = await getBotDetailData(params.botSlug);
+export default async function BotDetailPage({ params }: { params: Promise<{ botSlug: string }> }) {
+  const detail = await getBotDetailData((await params).botSlug);
   const stats = detail.stats;
   const days = Math.max(1, Math.floor((Date.now() - detail.bot.startedAt) / 86_400_000));
   const annualizedOutperformance = ((stats?.totalReturn ?? 0) - ((detail.benchmark.at(-1)?.equity ?? 10_000) - 10_000) / 10_000) * (252 / Math.max(1, days));

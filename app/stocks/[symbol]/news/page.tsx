@@ -7,15 +7,15 @@ import { fromRouteSymbol, toRouteSymbol } from "@/lib/assets";
 import { getCompanyNews } from "@/lib/finnhub";
 
 type NewsPageProps = {
-  params: {
+  params: Promise<{
     symbol: string;
-  };
+  }>;
 };
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: NewsPageProps): Metadata {
-  const symbol = fromRouteSymbol(params.symbol);
+export async function generateMetadata({ params }: NewsPageProps): Promise<Metadata> {
+  const symbol = fromRouteSymbol((await params).symbol);
 
   return {
     title: `${symbol} News`,
@@ -28,7 +28,7 @@ export function generateMetadata({ params }: NewsPageProps): Metadata {
 }
 
 export default async function StockNewsPage({ params }: NewsPageProps) {
-  const symbol = fromRouteSymbol(params.symbol);
+  const symbol = fromRouteSymbol((await params).symbol);
   const articles = await getCompanyNews(symbol, dateDaysAgo(60), dateDaysAgo(0));
 
   return (

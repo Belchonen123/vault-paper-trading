@@ -40,6 +40,8 @@ export function MobileBottomNav() {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  // After a navigation, focus belongs to the new page, not the More button.
+  const closedByNavigationRef = useRef(false);
   const isPublicAuthRoute =
     pathname === "/" || pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
   const isDemo = pathname === "/demo" || pathname.startsWith("/demo/");
@@ -72,6 +74,7 @@ export function MobileBottomNav() {
 
   // A route change closes the sheet, including browser back and forward.
   useEffect(() => {
+    closedByNavigationRef.current = true;
     setIsMoreOpen(false);
   }, [pathname]);
 
@@ -79,6 +82,7 @@ export function MobileBottomNav() {
     const dialog = dialogRef.current;
     if (!isMoreOpen || !dialog) return;
     const trigger = moreButtonRef.current;
+    closedByNavigationRef.current = false;
     dialog.showModal();
     // A hidden modal would leave the desktop page inert after a resize.
     const desktop = window.matchMedia("(min-width: 768px)");
@@ -88,7 +92,9 @@ export function MobileBottomNav() {
     return () => {
       desktop.removeEventListener("change", closeOnDesktop);
       dialog.close();
-      if (trigger?.isConnected && !desktop.matches) trigger.focus({ preventScroll: true });
+      if (trigger?.isConnected && !desktop.matches && !closedByNavigationRef.current) {
+        trigger.focus({ preventScroll: true });
+      }
     };
   }, [isMoreOpen]);
 
@@ -102,7 +108,6 @@ export function MobileBottomNav() {
           <dialog
             ref={dialogRef}
             id="mobile-more-menu"
-            role="dialog"
             aria-label="More pages"
             className="safe-bottom fixed inset-x-0 top-auto bottom-14 m-0 max-h-[70vh] w-full max-w-none overflow-y-auto rounded-t-xl border-t border-border bg-card p-3 backdrop:bg-black/60"
             onCancel={(event) => { event.preventDefault(); setIsMoreOpen(false); }}
@@ -141,7 +146,7 @@ export function MobileBottomNav() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    onClick={() => setIsMoreOpen(false)}
+                    onClick={() => { closedByNavigationRef.current = true; setIsMoreOpen(false); }}
                     className={cn(
                       "block min-h-11 rounded-md border border-border bg-background px-3 py-2.5 transition active:scale-[0.98]",
                       pathname.startsWith(link.href) && link.href !== "/dashboard" ? "border-primary/50" : "",

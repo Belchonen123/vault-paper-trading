@@ -1,8 +1,7 @@
-import { ImageResponse } from "@vercel/og";
+import { ImageResponse } from "next/og";
 
 import { fromRouteSymbol, isCryptoSymbol } from "@/lib/assets";
 
-export const runtime = "edge";
 export const size = {
   width: 1200,
   height: 630,
@@ -10,13 +9,13 @@ export const size = {
 export const contentType = "image/png";
 
 type StockOgProps = {
-  params: {
+  params: Promise<{
     symbol: string;
-  };
+  }>;
 };
 
 export default async function Image({ params }: StockOgProps) {
-  const symbol = fromRouteSymbol(params.symbol);
+  const symbol = fromRouteSymbol((await params).symbol);
   const price = await getPrice(symbol);
   const positive = price.change >= 0;
   const priceLabel = `$${price.value.toFixed(2)}`;
